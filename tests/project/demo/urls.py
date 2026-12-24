@@ -32,7 +32,7 @@ async def stop_async(request):
 
 def slow(request):
     logging.getLogger("demo").info("slow was requested")
-    time.sleep(0.5)
+    time.sleep(float(request.GET.get("seconds", 0.5)))
     return HttpResponse("slow")
 
 

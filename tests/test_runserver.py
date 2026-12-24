@@ -50,10 +50,11 @@ def test_logs_requests_like_djangos_runserver(start):
 def test_logs_a_cancelled_request_without_calling_it_an_error(start):
     server = start().ready()
     connection = http.client.HTTPConnection(server.address, server.port)
-    connection.request("GET", "/slow/")
+    # Long enough for a busy machine to close the connection before the response is ready.
+    connection.request("GET", "/slow/?seconds=2")
     assert eventually(lambda: "slow was" in (server.directory / "demo.txt").read_text())
     connection.close()
-    server.wait_for('"GET /slow/ HTTP/1.1" 499 0')
+    server.wait_for('"GET /slow/?seconds=2 HTTP/1.1" 499 0')
 
 
 def test_answers_while_many_streams_are_open(start):
@@ -127,8 +128,13 @@ def test_control_c_stops_the_server(start, arguments, streaming):
     server.type("\x03")
     assert server.wait_for_exit() == 0
     assert "Traceback" not in server.output
-    with socket.socket() as probe:
-        assert probe.connect_ex(("127.0.0.1", server.port)) != 0
+
+    def port_is_closed():
+        with socket.socket() as probe:
+            return probe.connect_ex(("127.0.0.1", server.port)) != 0
+
+    # Django's reloader kills a server that takes longer than 0.25 seconds, and does not wait.
+    assert eventually(port_is_closed, 3)
 
 
 @pytest.mark.parametrize("arguments", [(), ("--noreload",)])
