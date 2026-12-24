@@ -1,8 +1,14 @@
 """An ASGI server with the interface that Django's runserver expects of its WSGIServer."""
 
 import asyncio
+import atexit
+import contextlib
+import gc
+import io
 import logging
+import os
 import socket
+import sys
 import threading
 from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any
@@ -30,6 +36,8 @@ GRANIAN_LOGGING = {"incremental": True, "formatters": {}, "handlers": {}, "logge
 
 class GranianServer:
     """Passed to django.core.servers.basehttp.run() as its `server_cls`."""
+
+    started = False
 
     def __init__(
         self,
@@ -61,8 +69,12 @@ class GranianServer:
                 errors.append(error)
 
         thread = threading.Thread(target=serve, name="granian", daemon=True)
+        GranianServer.started = True
         thread.start()
-        thread.join()
+        while thread.is_alive():
+            # Python handles a signal in the main thread only. If the system gives it to another
+            # one, a wait without a timeout never notices.
+            thread.join(0.5)
         if errors:
             raise errors[0]
 
@@ -79,6 +91,36 @@ class GranianServer:
             log_level=LogLevels.error,
             log_dictconfig=GRANIAN_LOGGING,
         ).serve()
+
+
+def skip_interpreter_shutdown(code: int) -> None:
+    """End the process with `code` once its exit handlers have run.
+
+    Before version 3.14, Python ends every thread that calls it while the interpreter shuts down.
+    One of Granian's threads then aborts the process on Linux, and the reloader stops.
+    """
+
+    def leave() -> None:
+        atexit.unregister(leave)
+        try:
+            # Registered last, this handler runs first. The others are still waiting.
+            atexit._run_exitfuncs()
+            flush_open_files()
+        finally:
+            os._exit(code)
+
+    if sys.version_info < (3, 14):
+        atexit.register(leave)
+
+
+def flush_open_files() -> None:
+    """Write what the shutdown of the interpreter would write, stdout included."""
+    for item in gc.get_objects():
+        # isinstance() would evaluate Django's lazy objects.
+        if issubclass(type(item), (io.TextIOWrapper, io.BufferedWriter)):
+            # Closed, or its reader is gone.
+            with contextlib.suppress(OSError, ValueError):
+                item.flush()
 
 
 def ignore_errors_at_exit(application: ASGIApplication) -> ASGIApplication:

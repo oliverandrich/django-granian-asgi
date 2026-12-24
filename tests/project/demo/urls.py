@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import signal
+import threading
 import time
 
 from django.http import HttpResponse, StreamingHttpResponse
@@ -36,6 +38,12 @@ def slow(request):
     return HttpResponse("slow")
 
 
+def interrupt(request):
+    # The system may give Ctrl-C to any thread of the process.
+    signal.pthread_kill(threading.get_ident(), signal.SIGINT)
+    return HttpResponse("interrupted")
+
+
 def fail(request):
     raise ValueError("the view failed")
 
@@ -55,6 +63,7 @@ urlpatterns = [
     path("sync/", stop_sync),
     path("async/", stop_async),
     path("slow/", slow),
+    path("interrupt/", interrupt),
     path("fail/", fail),
     path("stream/", stream),
 ]

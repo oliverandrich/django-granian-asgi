@@ -3,6 +3,8 @@
 import http.client
 import os
 import socket
+import subprocess
+import sys
 import threading
 
 import pytest
@@ -147,6 +149,39 @@ def test_a_request_that_outlives_control_c_reports_no_error(start, arguments):
     server.type("\x03")
     assert server.wait_for_exit() == 0
     assert "Traceback" not in server.output
+
+
+def test_control_c_works_when_another_thread_receives_it(start):
+    server = start("--noreload").ready()
+    # The server may end before it has answered.
+    eventually(lambda: server.get("/interrupt/"), 0)
+    assert server.wait_for_exit() == 0
+
+
+def test_ends_after_the_exit_handlers(start):
+    server = start("--noreload", env={"DEMO_REPORT_EXIT": "1"}).ready()
+    server.type("\x03")
+    assert server.wait_for_exit() == 0
+    server.wait_for("exit handler ran")
+    # Granian's threads abort an interpreter that shuts down, until Python 3.14.
+    assert ("interpreter shut down" in server.output) == (sys.version_info >= (3, 14))
+    assert (server.directory / "unclosed.txt").read_text() == "buffered"
+
+
+def test_a_program_that_calls_the_command_keeps_its_exit_code():
+    program = """
+import sys
+from unittest import mock
+import django
+from django.conf import settings
+from django.core.management import call_command
+settings.configure(DEBUG=True, INSTALLED_APPS=["django_granian_asgi"], ROOT_URLCONF="none")
+django.setup()
+with mock.patch("django_granian_asgi.management.commands.runserver.Command.run"):
+    call_command("runserver")
+sys.exit(7)
+"""
+    assert subprocess.run([sys.executable, "-c", program], check=False).returncode == 7
 
 
 def test_names_a_port_that_is_in_use(start):

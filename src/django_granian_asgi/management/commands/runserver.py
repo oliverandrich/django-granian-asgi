@@ -28,6 +28,24 @@ class Command(RunserverCommand):
             help="Runs Django's own WSGI development server instead.",
         )
 
+    def run_from_argv(self, argv: list[str]) -> None:
+        # Not in handle(): a program that uses call_command() goes on and has its own exit code.
+        from django_granian_asgi.server import GranianServer, skip_interpreter_shutdown
+
+        code: Any = 0
+        try:
+            super().run_from_argv(argv)
+        except SystemExit as error:
+            # The reloader starts the server again after code 3.
+            code = error.code or 0
+            raise
+        except BaseException:
+            code = 1
+            raise
+        finally:
+            if GranianServer.started and isinstance(code, int):
+                skip_interpreter_shutdown(code)
+
     def handle(self, *args: Any, **options: Any) -> None:
         # The system check imports this module, also for runprodserver, which needs no server.
         from django_granian_asgi.server import GranianServer, stopping
