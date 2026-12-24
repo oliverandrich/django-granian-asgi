@@ -19,6 +19,20 @@ if application := os.environ.get("DEMO_ASGI_APPLICATION"):
 if seconds := os.environ.get("DEMO_SLOW_EXIT"):
     # As error trackers do that send their last events when the process ends.
     atexit.register(time.sleep, float(seconds))
+
+
+class Finalizer:
+    # Runs while the interpreter shuts down, after the exit handlers.
+    def __del__(self, write=os.write):
+        write(2, b"interpreter shut down\n")
+
+
+if os.environ.get("DEMO_REPORT_EXIT"):
+    atexit.register(print, "exit handler ran")
+    finalizer = Finalizer()
+    # Python writes the buffer when the interpreter shuts down.
+    unclosed = open(BASE_DIR / "unclosed.txt", "w")  # noqa: SIM115
+    unclosed.write("buffered")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

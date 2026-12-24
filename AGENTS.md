@@ -27,6 +27,8 @@ src/django_granian_asgi/
 - Granian runs in a daemon thread, with and without the reloader.
   An interrupted event loop reports every open response as an error.
 - `runserver` sets `stopping` when it ends. Errors of requests are dropped only after that.
+- Before Python 3.14, `runserver` ends the process without the interpreter's shutdown.
+  A Granian thread that calls Python during it aborts the process on Linux. Exit handlers still run.
 - `runprodserver` never imports `server.py`, the only user of Granian's experimental embedded server.
 - Its defaults are environment variables. A command-line option would win over the operator's variable.
 - The package knows no other server and no workers. django-prodserver covers that.

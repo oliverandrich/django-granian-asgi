@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### 🐛 Bug Fixes
+- **`runserver` no longer aborts when it restarts or stops during a request.**
+  It happened now and then on Linux with Python 3.12 and 3.13.
+  The reloader then ended with "panic in a function that cannot unwind".
+
 ## 0.1.0 (2026-12-24)
 
 ### 🚀 Features
