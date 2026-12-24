@@ -1,8 +1,14 @@
 # django-granian-asgi
 
+[![Tests](https://img.shields.io/github/actions/workflow/status/oliverandrich/django-granian-asgi/test.yml?branch=main)](https://github.com/oliverandrich/django-granian-asgi/actions/workflows/test.yml)
+[![PyPI](https://img.shields.io/pypi/v/django-granian-asgi.svg)](https://pypi.org/project/django-granian-asgi/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![License](https://img.shields.io/pypi/l/django-granian-asgi)](https://github.com/oliverandrich/django-granian-asgi/blob/main/LICENSE)
+[![Django versions](https://img.shields.io/pypi/frameworkversions/django/django-granian-asgi)](https://pypi.org/project/django-granian-asgi/)
 [![Python versions](https://img.shields.io/pypi/pyversions/django-granian-asgi)](https://pypi.org/project/django-granian-asgi/)
-[![Test](https://github.com/oliverandrich/django-granian-asgi/actions/workflows/test.yml/badge.svg)](https://github.com/oliverandrich/django-granian-asgi/actions/workflows/test.yml)
-[![License](https://img.shields.io/pypi/l/django-granian-asgi)](LICENSE)
+[![Downloads](https://static.pepy.tech/badge/django-granian-asgi)](https://pepy.tech/project/django-granian-asgi)
+[![Downloads/month](https://static.pepy.tech/badge/django-granian-asgi/month)](https://pepy.tech/project/django-granian-asgi)
 
 [Granian](https://github.com/emmett-framework/granian) for Django projects that run on ASGI, as two commands:
 
@@ -93,4 +99,4 @@ Take it if you want that choice. This package knows Granian only.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/oliverandrich/django-granian-asgi/blob/main/LICENSE).
