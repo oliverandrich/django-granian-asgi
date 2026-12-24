@@ -1,6 +1,7 @@
 """Runs a server command of a demo project in a pseudo-terminal, as a person would."""
 
 import base64
+import errno
 import http.client
 import os
 import pty
@@ -19,10 +20,24 @@ PROJECT = Path(__file__).parent / "project"
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
+# Each pytest-xdist worker has ports of its own. The system would give a port that is free again
+# to another worker, or to a client connection, before the server binds it. It hands out ports
+# from 32768 on Linux and from 49152 on macOS.
+WORKER = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
+PORTS = iter(range(20000 + WORKER % 20 * 500, 20500 + WORKER % 20 * 500))
+
+
 def free_port(family=socket.AF_INET, address="127.0.0.1"):
-    with socket.socket(family) as probe:
-        probe.bind((address, 0))
-        return probe.getsockname()[1]
+    for port in PORTS:
+        with socket.socket(family) as probe:
+            try:
+                probe.bind((address, port))
+            except OSError as error:
+                if error.errno != errno.EADDRINUSE:
+                    raise
+            else:
+                return port
+    raise AssertionError("no free port")
 
 
 def eventually(condition, timeout=15):
@@ -52,6 +67,7 @@ class Terminal:
     ):
         self.directory = Path(directory)
         self.address = address
+        self.command = command
         family = socket.AF_INET6 if ":" in address else socket.AF_INET
         self.port = port or free_port(family, address)
         shutil.copytree(PROJECT, self.directory, dirs_exist_ok=True)
@@ -115,6 +131,8 @@ class Terminal:
 
     def ready(self):
         assert eventually(lambda: self.get("/").status == 200), f"no answer:\n{self.output}"
+        if self.command == "runserver":
+            self.wait_for("Quit the server")
         return self
 
     def type(self, text):
