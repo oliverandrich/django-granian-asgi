@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-24)
 
 ### 🐛 Bug Fixes
 - **`runserver` no longer aborts when it restarts or stops during a request.**
