@@ -151,6 +151,13 @@ def test_a_request_that_outlives_control_c_reports_no_error(start, arguments):
     assert "Traceback" not in server.output
 
 
+def test_control_c_works_when_another_thread_receives_it(start):
+    server = start("--noreload").ready()
+    # The server may end before it has answered.
+    eventually(lambda: server.get("/interrupt/"), 0)
+    assert server.wait_for_exit() == 0
+
+
 def test_ends_after_the_exit_handlers(start):
     server = start("--noreload", env={"DEMO_REPORT_EXIT": "1"}).ready()
     server.type("\x03")

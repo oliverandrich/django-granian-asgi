@@ -71,7 +71,10 @@ class GranianServer:
         thread = threading.Thread(target=serve, name="granian", daemon=True)
         GranianServer.started = True
         thread.start()
-        thread.join()
+        while thread.is_alive():
+            # Python handles a signal in the main thread only. If the system gives it to another
+            # one, a wait without a timeout never notices.
+            thread.join(0.5)
         if errors:
             raise errors[0]
 
