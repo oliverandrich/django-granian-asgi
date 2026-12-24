@@ -1,0 +1,32 @@
+# AGENTS.md
+
+Guidance for coding agents and contributors. Development setup and commit conventions are in
+[CONTRIBUTING.md](CONTRIBUTING.md). README.md documents the behavior for users.
+
+## Package layout
+
+```
+src/django_granian_asgi/
+├── apps.py                         # the system check for the app that provides runserver
+├── management/commands/
+│   ├── runserver.py                # Django's runserver with another server_cls
+│   └── runprodserver.py            # sets GRANIAN_* defaults and becomes granian
+└── server.py                       # GranianServer and the request log
+```
+
+`tests/terminal.py` runs both commands on `tests/project/` in a pseudo-terminal.
+
+## Invariants
+
+- `runserver` replaces the server and nothing around it. Checks, options, reloading and error
+  messages stay Django's code, reached through `server_cls`, `get_handler()` and `on_bind()`.
+- `GranianServer` implements what `django.core.servers.basehttp.run()` calls on a `WSGIServer`.
+  Django does not document that interface; the tox matrix covers every supported version.
+- Granian gets an incremental logging configuration.
+  A complete one closes the log handlers of the project.
+- Granian runs in a daemon thread, with and without the reloader.
+  An interrupted event loop reports every open response as an error.
+- `runserver` sets `stopping` when it ends. Errors of requests are dropped only after that.
+- `runprodserver` never imports `server.py`, the only user of Granian's experimental embedded server.
+- Its defaults are environment variables. A command-line option would win over the operator's variable.
+- The package knows no other server and no workers. django-prodserver covers that.
