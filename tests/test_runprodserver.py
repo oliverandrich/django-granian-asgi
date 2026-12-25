@@ -15,6 +15,7 @@ from django_granian_asgi.management.commands import runprodserver
 @pytest.fixture
 def launch(monkeypatch):
     """Runs the command up to the point where Granian takes the process over."""
+
     for name in [name for name in os.environ if name.startswith("GRANIAN_")]:
         monkeypatch.delenv(name)
 
@@ -26,9 +27,11 @@ def launch(monkeypatch):
             seen = {}
             execv.side_effect = lambda *_: seen.update(os.environ)
             call_command("runprodserver")
+
         executable, argv = execv.call_args.args
         assert executable == sys.executable
         assert argv[:3] == [sys.executable, "-m", "granian"]
+
         return argv[3:], {k: v for k, v in seen.items() if k.startswith("GRANIAN_")}
 
     return launch
@@ -93,6 +96,7 @@ def test_imports_what_manage_py_can_import(start, tmp_path):
     extra = tmp_path / "extra"
     extra.mkdir()
     (extra / "elsewhere.py").write_text("from demo.asgi import application\n")
+
     server = start_production(
         start,
         "--pythonpath",
@@ -100,6 +104,7 @@ def test_imports_what_manage_py_can_import(start, tmp_path):
         cwd=tmp_path,
         DEMO_ASGI_APPLICATION="elsewhere.application",
     )
+
     assert server.get("/").headers["x-application"] == "demo.asgi"
 
 
@@ -113,6 +118,7 @@ def test_sigterm_stops_the_server_despite_an_open_stream(start):
     response = server.open("/stream/")
     response.readline()
     begin = time.monotonic()
+
     # The process that was started, as Docker does: Granian has replaced manage.py.
     os.kill(server.process.pid, signal.SIGTERM)
     assert server.wait_for_exit() == 0

@@ -14,6 +14,7 @@ async def application(scope, receive, send):
 def test_an_error_while_serving_reaches_the_caller():
     server = GranianServer(("127.0.0.1", 0), object)
     server.set_app(application)
+
     # Another program takes the port between the first bind and Granian's own.
     with socket.socket() as taken:
         taken.bind(("127.0.0.1", server.server_port))

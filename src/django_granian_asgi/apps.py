@@ -8,6 +8,7 @@ from django.core.management import get_commands, load_command_class
 
 def check_runserver(**kwargs: Any) -> list[CheckMessage]:  # noqa: ARG001
     """Django takes a command from the first app that has it, so the order decides silently."""
+
     source = get_commands()["runserver"]
     if source == "django_granian_asgi":
         return []
@@ -17,6 +18,7 @@ def check_runserver(**kwargs: Any) -> list[CheckMessage]:  # noqa: ARG001
     # Another app may extend this command, as whitenoise.runserver_nostatic does.
     if isinstance(load_command_class(source, "runserver"), Command):
         return []
+
     return [
         Error(
             f"runserver comes from {source}, not from django_granian_asgi.",

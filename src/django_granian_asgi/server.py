@@ -75,6 +75,7 @@ class GranianServer:
             # Python handles a signal in the main thread only. If the system gives it to another
             # one, a wait without a timeout never notices.
             thread.join(0.5)
+
         if errors:
             raise errors[0]
 
@@ -115,6 +116,7 @@ def skip_interpreter_shutdown(code: int) -> None:
 
 def flush_open_files() -> None:
     """Write what the shutdown of the interpreter would write, stdout included."""
+
     for item in gc.get_objects():
         # isinstance() would evaluate Django's lazy objects.
         if issubclass(type(item), (io.TextIOWrapper, io.BufferedWriter)):
@@ -154,6 +156,7 @@ def log_requests(application: ASGIApplication) -> ASGIApplication:
                 status = message["status"]
             elif message["type"] == "http.response.body":
                 size += len(message.get("body", b""))
+
             await send(message)
 
         try:
@@ -166,12 +169,14 @@ def log_requests(application: ASGIApplication) -> ASGIApplication:
             path = scope["raw_path"].decode("ascii", "backslashreplace")
             if query := scope["query_string"].decode("ascii", "backslashreplace"):
                 path = f"{path}?{query}"
+
             if status >= 500:
                 level = logging.ERROR
             elif status >= 400 and status != 499:
                 level = logging.WARNING
             else:
                 level = logging.INFO
+
             logger.log(
                 level,
                 '"%s %s HTTP/%s" %s %s',

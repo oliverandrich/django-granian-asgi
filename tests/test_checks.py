@@ -40,6 +40,7 @@ def test_reports_any_other_app_listed_first(settings, other_app):
         "from django.core.management.commands.runserver import Command\n",
     )
     settings.INSTALLED_APPS = [name, "django_granian_asgi", "django.contrib.staticfiles"]
+
     [error] = errors()
     assert error.id == "django_granian_asgi.E001"
     assert name in error.msg
@@ -53,6 +54,7 @@ def test_accepts_an_app_that_extends_this_runserver(settings, other_app):
         "class Command(Base): pass\n",
     )
     settings.INSTALLED_APPS = [name, "django_granian_asgi", "django.contrib.staticfiles"]
+
     assert errors() == []
 
 

@@ -52,9 +52,11 @@ def test_logs_requests_like_djangos_runserver(start):
 def test_logs_a_cancelled_request_without_calling_it_an_error(start):
     server = start().ready()
     connection = http.client.HTTPConnection(server.address, server.port)
+
     # Long enough for a busy machine to close the connection before the response is ready.
     connection.request("GET", "/slow/?seconds=2")
     assert eventually(lambda: "slow was" in (server.directory / "demo.txt").read_text())
+
     connection.close()
     server.wait_for('"GET /slow/?seconds=2 HTTP/1.1" 499 0')
 
@@ -87,6 +89,7 @@ def test_restarts_after_a_change_in_python_code(start, streaming):
     if streaming:
         response = server.open("/stream/")
         response.readline()
+
     server.edit("urls.py", "version 1", "version 2")
     assert eventually(lambda: server.get("/").text == "version 2 http"), server.output
 
@@ -112,11 +115,13 @@ def test_breakpoint_opens_a_prompt(start, path):
     answers = []
     request = threading.Thread(target=lambda: answers.append(server.get(path).text))
     request.start()
+
     server.wait_for("(Pdb)")
     server.type("p secret + 1000\n")
     server.wait_for("1041")
     server.type("c\n")
     request.join(5)
+
     assert answers == ["continued 41"]
 
 
@@ -127,6 +132,7 @@ def test_control_c_stops_the_server(start, arguments, streaming):
     if streaming:
         response = server.open("/stream/")
         response.readline()
+
     server.type("\x03")
     assert server.wait_for_exit() == 0
     assert "Traceback" not in server.output
@@ -146,6 +152,7 @@ def test_a_request_that_outlives_control_c_reports_no_error(start, arguments):
     connection = http.client.HTTPConnection(server.address, server.port)
     connection.request("GET", "/slow/")
     assert eventually(lambda: "slow was requested" in log.read_text())
+
     server.type("\x03")
     assert server.wait_for_exit() == 0
     assert "Traceback" not in server.output
@@ -163,6 +170,7 @@ def test_ends_after_the_exit_handlers(start):
     server.type("\x03")
     assert server.wait_for_exit() == 0
     server.wait_for("exit handler ran")
+
     # Granian's threads abort an interpreter that shuts down, until Python 3.14.
     assert ("interpreter shut down" in server.output) == (sys.version_info >= (3, 14))
     assert (server.directory / "unclosed.txt").read_text() == "buffered"
@@ -190,6 +198,7 @@ def test_names_a_port_that_is_in_use(start):
         taken.listen()
         server = start("--noreload", port=taken.getsockname()[1])
         assert server.wait_for_exit() == 1
+
     server.wait_for("Error: That port is already in use.")
     assert "Traceback" not in server.output
 
@@ -199,6 +208,7 @@ def test_binds_to_ipv6(start):
         free_port(socket.AF_INET6, "::1")
     except OSError:
         pytest.skip("no IPv6 on this machine")
+
     server = start(address="::1").ready()
     assert f"at http://[::1]:{server.port}/" in server.output
 

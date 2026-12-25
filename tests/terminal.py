@@ -37,11 +37,13 @@ def free_port(family=socket.AF_INET, address="127.0.0.1"):
                     raise
             else:
                 return port
+
     raise AssertionError("no free port")
 
 
 def eventually(condition, timeout=15):
     """The first true result of `condition`, which may fail with OSError until then."""
+
     deadline = time.monotonic() + timeout
     while True:
         try:
@@ -49,6 +51,7 @@ def eventually(condition, timeout=15):
                 return result
         except (OSError, http.client.HTTPException):
             pass
+
         if time.monotonic() > deadline:
             return None
         time.sleep(0.02)
@@ -68,14 +71,18 @@ class Terminal:
         self.directory = Path(directory)
         self.address = address
         self.command = command
+
         family = socket.AF_INET6 if ":" in address else socket.AF_INET
         self.port = port or free_port(family, address)
+
         shutil.copytree(PROJECT, self.directory, dirs_exist_ok=True)
         self._output = b""
         self._master, slave = pty.openpty()
+
         if command == "runserver":
             host = f"[{address}]" if ":" in address else address
             arguments = (f"{host}:{self.port}", *arguments)
+
         self.process = subprocess.Popen(
             [sys.executable, self.directory / "manage.py", command, *arguments],
             cwd=cwd or self.directory,
@@ -91,6 +98,7 @@ class Terminal:
                 **(env or {}),
             },
         )
+
         os.close(slave)
         self._reader = threading.Thread(target=self._read, daemon=True)
         self._reader.start()
@@ -119,6 +127,7 @@ class Terminal:
         if self.process.poll() is None:
             os.killpg(self.process.pid, signal.SIGKILL)
             self.process.wait()
+
         self._reader.join(2)
         os.close(self._master)
 
@@ -146,6 +155,7 @@ class Terminal:
 
     def open(self, path, **headers):
         """A response whose body is still unread."""
+
         connection = http.client.HTTPConnection(self.address, self.port, timeout=10)
         connection.request("GET", path, headers=headers)
         return connection.getresponse()
@@ -157,6 +167,7 @@ class Terminal:
 
     def websocket_status(self):
         """The status of a WebSocket handshake; 101 accepts it."""
+
         key = base64.b64encode(b"k" * 16).decode()
         headers = {"Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": key}
         return self.open("/", Connection="Upgrade", Upgrade="websocket", **headers).status
@@ -165,6 +176,7 @@ class Terminal:
         # Django's reloader compares modification times once a second. It misses a change made
         # before its first look.
         time.sleep(1.5)
+
         path = self.directory / "demo" / name
         content = path.read_text()
         assert old in content
