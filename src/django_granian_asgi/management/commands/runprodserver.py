@@ -17,12 +17,15 @@ class Command(BaseCommand):
             # Not a command-line option, which would win over the environment variable. Granian
             # takes an empty variable for unset.
             os.environ[name] = os.environ.get(name) or value
+
         # Granian starts a new interpreter, which would know neither the directory of manage.py
         # nor the one from --pythonpath.
         os.environ["PYTHONPATH"] = os.pathsep.join(sys.path)
+
         # execv replaces the process, so unflushed output would be lost.
         sys.stdout.flush()
         sys.stderr.flush()
+
         # Granian becomes this process and receives the signals of Docker or systemd itself.
         os.execv(sys.executable, [sys.executable, "-m", "granian", *self.get_target()])
 

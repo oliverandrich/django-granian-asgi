@@ -56,6 +56,7 @@ class Command(RunserverCommand):
             self.server_cls = cast(type[WSGIServer], GranianServer)
         if not apps.is_installed("django.contrib.staticfiles"):
             options["use_static_handler"] = False
+
         stopping.clear()
         try:
             super().handle(*args, **options)
@@ -65,6 +66,7 @@ class Command(RunserverCommand):
     def get_handler(self, *args: Any, **options: Any) -> Any:
         if self.use_wsgi:
             return super().get_handler(*args, **options)
+
         path = getattr(settings, "ASGI_APPLICATION", None)
         application = import_string(path) if path else get_asgi_application()
         if options["use_static_handler"] and (settings.DEBUG or options["insecure_serving"]):
@@ -75,9 +77,11 @@ class Command(RunserverCommand):
         if self.use_wsgi:
             super().on_bind(server_port)
             return
+
         address = f"[{self.addr}]" if self._raw_ipv6 else self.addr
         if address == "0":
             address = "0.0.0.0"  # noqa: S104
+
         quit_command = "CTRL-BREAK" if sys.platform == "win32" else "CONTROL-C"
         self.stdout.write(
             f"{datetime.now():%B %d, %Y - %X}\n"
