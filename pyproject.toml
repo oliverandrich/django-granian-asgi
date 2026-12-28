@@ -32,6 +32,7 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://django-granian-asgi.readthedocs.io/"
 Repository = "https://github.com/oliverandrich/django-granian-asgi"
 Changelog = "https://github.com/oliverandrich/django-granian-asgi/blob/main/CHANGELOG.md"
 
@@ -46,6 +47,11 @@ dev = [
     "pytest>=8.3.3",
     "ruff>=0.17.6",
     "ty>=1.1.0",
+]
+# mise run build-docs and Read the Docs install only this group.
+docs = [
+    # Exact, because Zensical is in beta. Dependabot proposes updates.
+    "zensical==0.1.8",
 ]
 
 [build-system]

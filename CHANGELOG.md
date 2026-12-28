@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### 📚 Documentation
+- **The documentation moved from the README to [Read the Docs](https://django-granian-asgi.readthedocs.io/).**
+
 ## 0.1.1 (2026-12-24)
 
 ### 🐛 Bug Fixes
