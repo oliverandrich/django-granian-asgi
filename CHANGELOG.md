@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2027-01-01)
 
 ### 💥 Breaking Changes
 - **The package requires Granian 3.** Projects that stay on Granian 2 use version 0.1.2.
