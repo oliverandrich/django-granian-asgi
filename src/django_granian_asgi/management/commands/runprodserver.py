@@ -1,5 +1,6 @@
 import os
 import sys
+import sysconfig
 from importlib.util import find_spec
 from typing import Any
 
@@ -37,12 +38,13 @@ class Command(BaseCommand):
             "GRANIAN_INTERFACE": "asginl",
             # Django itself serves none.
             "GRANIAN_WEBSOCKETS": "false",
-            # Every open stream is one request. Granian's own limit is 1024 for all workers.
-            "GRANIAN_BACKPRESSURE": "8192",
-            # Granian waits for open responses without limit, and a stream stays open.
-            # Docker kills a container 10 seconds after it asked it to stop.
-            "GRANIAN_WORKERS_KILL_TIMEOUT": "5",
         }
+
+        # Granian waits for open responses without limit, and a stream stays open.
+        # Docker kills a container 10 seconds after it asked it to stop.
+        # On free-threaded Python, Granian refuses the option.
+        if not sysconfig.get_config_var("Py_GIL_DISABLED"):
+            defaults["GRANIAN_WORKERS_KILL_TIMEOUT"] = "5"
 
         # A project can exclude setproctitle from its environment. Granian then refuses a name.
         if find_spec("setproctitle"):

@@ -151,8 +151,10 @@ jobs:
     runs-on: ubuntu-latest
 
     # Granian calls its embedded server experimental. This job runs the suite with the newest
-    # release of version 2 instead of the locked one, also once a week.
+    # release instead of the locked one. Only the weekly run includes a new major version, which
+    # pyproject.toml excludes: it must not block pull requests and releases.
     env:
+      GRANIAN: ${{ github.event_name == 'schedule' && 'granian' || 'granian<4' }}
       MISE_PYTHON_VERSION: "3.13"
       MISE_DISABLE_TOOLS: pre-commit
 
@@ -179,7 +181,7 @@ jobs:
         run: uv sync --locked
 
       - name: Upgrade Granian
-        run: uv pip install --upgrade 'granian<3'
+        run: uv pip install --upgrade "$GRANIAN"
 
       # --no-sync keeps the upgraded release.
       - name: Run the suite

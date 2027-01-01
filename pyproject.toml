@@ -28,8 +28,8 @@ dependencies = [
   # The oldest Django release with security support.
   "django>=5.2",
   # pname names the processes of runprodserver.
-  # Version 3 moved the embedded server that runserver imports.
-  "granian[pname]>=2.8.8,<3",
+  # Limited, because a new major version can move the embedded server that runserver imports.
+  "granian[pname]>=3.0.0,<4",
 ]
 
 [project.urls]
