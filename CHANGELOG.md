@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 (2027-01-01)
+
+### 💥 Breaking Changes
+- **The package requires Granian 3.** Projects that stay on Granian 2 use version 0.1.2.
+- **`runprodserver` no longer sets `GRANIAN_BACKPRESSURE`.** Granian 3 does not count open streams.
+  It answers a request with the status 503 when Python is overloaded for more than a second.
+- **`runprodserver` sets no kill timeout on free-threaded Python.** Granian 3 refuses it there.
+  An open stream delays the stop until the client closes it.
+
+### 🐛 Bug Fixes
+- **`runprodserver` starts without `setproctitle`.**
+  A project can exclude that package. Granian then refused the default process name.
+
 ## 0.1.2 (2027-01-01)
 
 ### 🐛 Bug Fixes

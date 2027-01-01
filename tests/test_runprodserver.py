@@ -3,6 +3,7 @@
 import os
 import signal
 import sys
+import sysconfig
 import time
 from unittest import mock
 
@@ -48,15 +49,26 @@ def test_runs_djangos_application_without_the_setting(launch):
     assert arguments == ["--factory", "django.core.asgi:get_asgi_application"]
 
 
-def test_sets_the_defaults(launch):
+def test_sets_the_defaults(launch, monkeypatch):
+    monkeypatch.setattr(sysconfig, "get_config_var", lambda _: 0)
     _, environment = launch()
     assert environment == {
         "GRANIAN_INTERFACE": "asginl",
         "GRANIAN_WEBSOCKETS": "false",
-        "GRANIAN_BACKPRESSURE": "8192",
         "GRANIAN_WORKERS_KILL_TIMEOUT": "5",
         "GRANIAN_PROCESS_NAME": "granian [tests]",
     }
+
+
+def test_sets_no_kill_timeout_on_free_threaded_python(launch, monkeypatch):
+    monkeypatch.setattr(sysconfig, "get_config_var", lambda _: 1)
+    assert "GRANIAN_WORKERS_KILL_TIMEOUT" not in launch()[1]
+
+
+def test_sets_no_process_name_without_setproctitle(launch, monkeypatch):
+    monkeypatch.setitem(sys.modules, "setproctitle", None)
+    assert "GRANIAN_PROCESS_NAME" not in launch()[1]
+    assert launch(GRANIAN_PROCESS_NAME="chosen")[1]["GRANIAN_PROCESS_NAME"] == "chosen"
 
 
 def test_the_environment_overrides_every_default(launch):
@@ -91,6 +103,17 @@ def test_serves_djangos_application_without_the_setting(start):
     assert server.get("/").text == "version 1 http"
 
 
+def test_starts_without_setproctitle(start, tmp_path):
+    # Python imports sitecustomize at startup, also in Granian and its workers.
+    hidden = tmp_path / "hidden"
+    hidden.mkdir()
+    (hidden / "sitecustomize.py").write_text("import sys\nsys.modules['setproctitle'] = None\n")
+
+    server = start_production(start, PYTHONPATH=str(hidden))
+
+    assert server.get("/").text == "version 1 http"
+
+
 def test_imports_what_manage_py_can_import(start, tmp_path):
     # Neither the directory of manage.py nor the one from --pythonpath is the current directory.
     extra = tmp_path / "extra"
@@ -113,6 +136,10 @@ def test_websockets_are_off_until_the_environment_enables_them(start):
     assert start_production(start, GRANIAN_WEBSOCKETS="true").websocket_status() == 101
 
 
+@pytest.mark.skipif(
+    bool(sysconfig.get_config_var("Py_GIL_DISABLED")),
+    reason="Granian has no kill timeout on free-threaded Python",
+)
 def test_sigterm_stops_the_server_despite_an_open_stream(start):
     server = start_production(start, GRANIAN_WORKERS_KILL_TIMEOUT="1")
     response = server.open("/stream/")

@@ -15,7 +15,7 @@ from typing import Any
 
 from granian.constants import Interfaces
 from granian.log import LogLevels
-from granian.server.embed import Server
+from granian.server.embed.asyncio import Server
 
 type Message = MutableMapping[str, Any]
 type Receive = Callable[[], Awaitable[Message]]
@@ -86,8 +86,6 @@ class GranianServer:
             port=self.server_port,
             # Django has no lifespan support.
             interface=Interfaces.ASGINL,
-            # Every open stream is one request. The default is 128.
-            backpressure=8192,
             # Hides the startup messages; runserver prints its own.
             log_level=LogLevels.error,
             log_dictconfig=GRANIAN_LOGGING,
