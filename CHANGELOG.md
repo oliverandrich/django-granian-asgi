@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2027-01-01)
+
+### 🐛 Bug Fixes
+- **The package requires Granian 2.** `runserver` fails with an `ImportError` on Granian 3.0.0.
 
 ### 📚 Documentation
 - **The documentation moved from the README to [Read the Docs](https://django-granian-asgi.readthedocs.io/).**
