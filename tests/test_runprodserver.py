@@ -59,6 +59,12 @@ def test_sets_the_defaults(launch):
     }
 
 
+def test_sets_no_process_name_without_setproctitle(launch, monkeypatch):
+    monkeypatch.setitem(sys.modules, "setproctitle", None)
+    assert "GRANIAN_PROCESS_NAME" not in launch()[1]
+    assert launch(GRANIAN_PROCESS_NAME="chosen")[1]["GRANIAN_PROCESS_NAME"] == "chosen"
+
+
 def test_the_environment_overrides_every_default(launch):
     chosen = dict.fromkeys(launch()[1], "chosen")
     assert launch(**chosen)[1] == chosen
@@ -88,6 +94,17 @@ def test_serves_the_project(start):
 
 def test_serves_djangos_application_without_the_setting(start):
     server = start_production(start, DEMO_ASGI_APPLICATION="")
+    assert server.get("/").text == "version 1 http"
+
+
+def test_starts_without_setproctitle(start, tmp_path):
+    # Python imports sitecustomize at startup, also in Granian and its workers.
+    hidden = tmp_path / "hidden"
+    hidden.mkdir()
+    (hidden / "sitecustomize.py").write_text("import sys\nsys.modules['setproctitle'] = None\n")
+
+    server = start_production(start, PYTHONPATH=str(hidden))
+
     assert server.get("/").text == "version 1 http"
 
 

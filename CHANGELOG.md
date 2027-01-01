@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🐛 Bug Fixes
+- **`runprodserver` starts without `setproctitle`.**
+  A project can exclude that package. Granian then refused the default process name.
+
 ## 0.1.2 (2027-01-01)
 
 ### 🐛 Bug Fixes

@@ -1,5 +1,6 @@
 import os
 import sys
+from importlib.util import find_spec
 from typing import Any
 
 from django.conf import settings
@@ -31,7 +32,7 @@ class Command(BaseCommand):
 
     def get_defaults(self) -> dict[str, str]:
         project = os.environ.get("DJANGO_SETTINGS_MODULE", "django").split(".")[0]
-        return {
+        defaults = {
             # Django has no lifespan support.
             "GRANIAN_INTERFACE": "asginl",
             # Django itself serves none.
@@ -41,8 +42,13 @@ class Command(BaseCommand):
             # Granian waits for open responses without limit, and a stream stays open.
             # Docker kills a container 10 seconds after it asked it to stop.
             "GRANIAN_WORKERS_KILL_TIMEOUT": "5",
-            "GRANIAN_PROCESS_NAME": f"granian [{project}]",
         }
+
+        # A project can exclude setproctitle from its environment. Granian then refuses a name.
+        if find_spec("setproctitle"):
+            defaults["GRANIAN_PROCESS_NAME"] = f"granian [{project}]"
+
+        return defaults
 
     def get_target(self) -> list[str]:
         path = getattr(settings, "ASGI_APPLICATION", None)
